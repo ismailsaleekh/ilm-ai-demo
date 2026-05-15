@@ -1,0 +1,48 @@
+# Local development infrastructure for Ilm AI.
+#
+# Two services only: PostgreSQL + MinIO (S3-compatible object storage).
+# There is intentionally NO Redis here: scheduled jobs (daily Telegram
+# reminders, streak checks) run in-process via node-cron, so no extra
+# broker/queue service is required.
+
+services:
+  postgres:
+    image: postgres:18.4
+    container_name: ilm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ilm
+      POSTGRES_PASSWORD: ilm
+      POSTGRES_DB: ilm_ai
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ilm -d ilm_ai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    container_name: ilm-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres-data:
+  minio-data:

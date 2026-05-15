@@ -1,0 +1,49 @@
+{
+  "includeCoAuthoredBy": true,
+  "env": {
+    "INSIDE_CLAUDE_CODE": "1"
+  },
+  "permissions": {
+    "deny": [
+      "Bash(drizzle-kit push *)",
+      "Bash(prisma db push *)",
+      "Bash(git push --force *)",
+      "Bash(aws s3 rm *)",
+      "Bash(stripe charges *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-sensitive.js"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ${CLAUDE_PROJECT_DIR}/.claude/hooks/quality-check.js"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pnpm typecheck && pnpm lint && pnpm test:unit"
+          }
+        ]
+      }
+    ]
+  }
+}

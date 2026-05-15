@@ -1,0 +1,11 @@
+.next
+node_modules
+pnpm-lock.yaml
+playwright-report
+test-results
+openspec/
+.claude/skills/
+.claude/commands/
+
+# Authored verbatim per the demo spec — preserve its exact layout.
+AGENTS.md
