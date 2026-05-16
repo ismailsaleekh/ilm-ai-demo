@@ -8,9 +8,8 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 // and assert the bot's outbound `sendMessage` calls. The DAL (`@/lib/db`) is
 // mocked, so no Postgres is needed either — `pnpm test:unit` runs anywhere.
 //
-// This covers the spec-level "Account Linkage Flow" and "Status Command"
-// requirements (openspec/specs/telegram-bot/spec.md) end-to-end through the
-// real grammY command routing.
+// This covers the "Account Linkage Flow" and "Status Command" requirements
+// end-to-end through the real grammY command routing.
 
 import { hashLinkCode } from "@/lib/telegram/linkCode";
 

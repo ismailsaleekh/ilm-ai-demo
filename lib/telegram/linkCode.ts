@@ -1,9 +1,9 @@
 // One-time account-linkage codes — the security core of the Telegram bot.
 //
-// THE INVARIANT (audited by `telegram-security-reviewer`, and a spec-level
-// requirement — see openspec/specs/telegram-bot/spec.md "One-Time Hashed Link
-// Codes"): a link code is one-time, stored HASHED (SHA-256), valid for at most
-// 300 seconds, and survives at most 5 verification attempts.
+// THE INVARIANT (audited by `telegram-security-reviewer` — the "One-Time
+// Hashed Link Codes" requirement): a link code is one-time, stored HASHED
+// (SHA-256), valid for at most 300 seconds, and survives at most 5
+// verification attempts.
 //
 // Threat model:
 //   - A database leak must expose NO usable codes → only the SHA-256 hash is

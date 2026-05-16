@@ -5,8 +5,7 @@
 //
 // Drizzle ORM schema for Ilm AI.
 //
-// Tables are added here as each feature is proposed → applied → archived
-// through the OpenSpec workflow:
+// Tables are added here as each feature lands:
 //   F1 Auth & profiles      → users, accounts, sessions, verification_tokens
 //   F2 Materials library    → collections, materials
 //   F3 Subscription/billing → subscriptions

@@ -2,11 +2,11 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 
 // DB-free: the Drizzle `db` client is mocked with an in-memory `stripe_events`
 // store that ENFORCES the UNIQUE constraint on `event_id` — exactly the
-// constraint the real migration creates. This suite proves the spec-level
-// "Idempotent Event Processing" requirement WITHOUT a live Postgres, so
-// `pnpm test:unit` (the Stop-hook gate) runs anywhere.
+// constraint the real migration creates. This suite proves the "Idempotent
+// Event Processing" requirement WITHOUT a live Postgres, so `pnpm test:unit`
+// (the Stop-hook gate) runs anywhere.
 //
-// The two scenarios from openspec/specs/subscriptions/spec.md:
+// The two scenarios:
 //   - Duplicate delivery: the same event delivered twice creates exactly ONE
 //     row and runs the side effect exactly ONCE.
 //   - Crash between insert and side effect: a row left status='queued' is

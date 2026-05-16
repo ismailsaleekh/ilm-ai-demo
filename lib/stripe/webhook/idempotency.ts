@@ -1,8 +1,8 @@
 // Webhook idempotency — exactly-once event processing.
 //
-// THE INVARIANT (audited by `webhook-idempotency-reviewer`, and a spec-level
-// requirement — see openspec/specs/subscriptions/spec.md "Idempotent Event
-// Processing"): each delivered Stripe event is processed AT MOST ONCE.
+// THE INVARIANT (audited by `webhook-idempotency-reviewer` — the "Idempotent
+// Event Processing" requirement): each delivered Stripe event is processed
+// AT MOST ONCE.
 //
 // Stripe guarantees at-LEAST-once delivery — the same event can arrive more
 // than once (genuine retries after a slow response, network duplicates). The

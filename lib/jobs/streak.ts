@@ -1,8 +1,7 @@
 // The streak-check job.
 //
-// THE RELIABILITY RULES (audited by `job-reliability-reviewer`, and a
-// spec-level requirement — see openspec/specs/telegram-bot/spec.md "Streak
-// Notifications" / "Scheduled Job Reliability"):
+// THE RELIABILITY RULES (audited by `job-reliability-reviewer` — the "Streak
+// Notifications" / "Scheduled Job Reliability" requirements):
 //
 //   - IDEMPOTENT: the job derives whether to notify purely from the stored
 //     `streak_count`. Notifying is a milestone check; re-running the job the

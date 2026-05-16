@@ -2,10 +2,9 @@ import { describe, it, expect, beforeEach } from "vitest";
 
 // DB-free: the link-code logic in `lib/telegram/linkCode.ts` is PURE — it
 // takes an injected clock and an injected store. This suite exercises every
-// rule of the spec-level "One-Time Hashed Link Codes" requirement
-// (openspec/specs/telegram-bot/spec.md) with an in-memory fake store and a
-// controllable clock — no Postgres, no Telegram. So `pnpm test:unit` (the
-// Stop-hook gate) runs anywhere.
+// rule of the "One-Time Hashed Link Codes" requirement with an in-memory fake
+// store and a controllable clock — no Postgres, no Telegram. So
+// `pnpm test:unit` (the Stop-hook gate) runs anywhere.
 //
 // The rules under test:
 //   - codes are stored HASHED (SHA-256), never plaintext

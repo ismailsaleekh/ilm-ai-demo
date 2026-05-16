@@ -1,8 +1,7 @@
 // The daily-reminder job.
 //
-// THE RELIABILITY RULES (audited by `job-reliability-reviewer`, and a
-// spec-level requirement — see openspec/specs/telegram-bot/spec.md "Daily
-// Reminder" / "Scheduled Job Reliability"):
+// THE RELIABILITY RULES (audited by `job-reliability-reviewer` — the "Daily
+// Reminder" / "Scheduled Job Reliability" requirements):
 //
 //   - IDEMPOTENT: a user is reminded at most once per day. After sending, the
 //     job records `last_reminded_on`; a second tick the same day skips that

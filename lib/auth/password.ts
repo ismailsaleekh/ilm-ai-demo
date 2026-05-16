@@ -1,7 +1,7 @@
 // Password hashing for the Credentials (email/password) sign-in path.
 //
-// Algorithm: Argon2id — mandated by openspec/config.yaml ("never bcrypt or
-// plain SHA"). Parameters follow the OWASP Argon2id baseline:
+// Algorithm: Argon2id — a project convention ("never bcrypt or plain SHA",
+// see AGENTS.md). Parameters follow the OWASP Argon2id baseline:
 //   memory cost m = 19456 KiB, time cost t = 2, parallelism p = 1.
 //
 // This module is pure and DB-free, so `tests/unit/password.test.ts` exercises

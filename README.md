@@ -32,10 +32,10 @@ pnpm dev
 
 ## How we work
 
-This repo is built greenfield with **OpenSpec** wired in from day one and
-**Claude Code** primitives (`.claude/`) as the verification layer. Every
-feature is delivered through a `propose → apply → archive` cycle.
+This repo uses **Claude Code** primitives (`.claude/`) as the verification
+layer: reviewer sub-agents (`.claude/agents/`), guardrail hooks
+(`.claude/hooks/`), and project skills (`.claude/skills/`).
 
-- Spec source of truth: `openspec/specs/`
-- Working conventions: `openspec/config.yaml`
-- Agent guidance: `AGENTS.md`
+- Agent & contributor guidance: `AGENTS.md`
+- Conventions enforced by the harness: see `AGENTS.md` and
+  `.claude/hooks/guard-sensitive.js`

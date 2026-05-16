@@ -1,7 +1,6 @@
 // /start <code> — Telegram account linkage.
 //
-// THE SECURITY MODEL (a spec-level requirement — see
-// openspec/specs/telegram-bot/spec.md "One-Time Hashed Link Codes", and
+// THE SECURITY MODEL ("One-Time Hashed Link Codes" — a project requirement,
 // audited by `telegram-security-reviewer`):
 //
 //   - Link codes are ONE-TIME and stored HASHED (SHA-256). The plaintext is
