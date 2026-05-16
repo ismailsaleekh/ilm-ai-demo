@@ -14,6 +14,9 @@ services:
       POSTGRES_USER: ilm
       POSTGRES_PASSWORD: ilm
       POSTGRES_DB: ilm_ai
+      # postgres:18 rejects using the volume mount root as the data dir;
+      # store the cluster in a subdirectory of the mounted volume.
+      PGDATA: /var/lib/postgresql/data/pgdata
     ports:
       - "5432:5432"
     volumes:
