@@ -11,6 +11,9 @@ import { test, expect, devices } from "@playwright/test";
 // `test.use` is at FILE level — Playwright forbids changing the device
 // (which carries a browser type) inside a `describe` block, so all mobile
 // tests live in this dedicated file.
+//
+// Each test pauses 3s after major actions so a human watching `--headed` can
+// see the rendered state.
 
 test.use({ ...devices["Pixel 7"] });
 
@@ -44,6 +47,7 @@ test("landing page is usable on a small screen with no horizontal scroll", async
 
   // Mobile-first: the page content must not overflow the viewport width.
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+  await page.waitForTimeout(3000);
 });
 
 test("the authenticated nav bar and pages are usable on a small screen", async ({
@@ -56,6 +60,7 @@ test("the authenticated nav bar and pages are usable on a small screen", async (
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL(/\/profile(\?|$)/);
+  await page.waitForTimeout(3000);
 
   // The shared nav bar exposes every section on a phone-width screen.
   const nav = page.getByRole("navigation", { name: "Main" });
@@ -64,6 +69,7 @@ test("the authenticated nav bar and pages are usable on a small screen", async (
   await expect(nav.getByRole("link", { name: "Billing" })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Sign out" })).toBeVisible();
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+  await page.waitForTimeout(3000);
 
   // Navigating to the library by clicking the nav works on mobile, and the
   // library renders its empty state with no horizontal overflow.
@@ -76,4 +82,5 @@ test("the authenticated nav bar and pages are usable on a small screen", async (
     page.getByRole("heading", { name: "Your library is empty" }),
   ).toBeVisible();
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+  await page.waitForTimeout(3000);
 });

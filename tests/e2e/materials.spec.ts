@@ -10,6 +10,9 @@ import { test, expect, request as playwrightRequest } from "@playwright/test";
 //      by magic-byte validation.
 //   2. A cross-user download — one user requesting another user's material —
 //      returns 404, never the file.
+//
+// Each test pauses 3s after major actions so a human watching `--headed` can
+// see the rendered state.
 
 function uniqueEmail(tag: string) {
   return `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
@@ -33,6 +36,7 @@ async function signUp(page: import("@playwright/test").Page, email: string) {
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Create account" }).click();
   await page.waitForURL("**/profile");
+  await page.waitForTimeout(3000);
 }
 
 test("a spoofed-extension upload is rejected by magic-byte validation", async ({
@@ -45,6 +49,7 @@ test("a spoofed-extension upload is rejected by magic-byte validation", async ({
   await expect(
     page.getByRole("heading", { name: "Your library", exact: true }),
   ).toBeVisible();
+  await page.waitForTimeout(3000);
 
   // Upload a PE executable that claims, by name and type, to be a PDF.
   await page.getByLabel("Choose file").setInputFiles({
@@ -62,6 +67,7 @@ test("a spoofed-extension upload is rejected by magic-byte validation", async ({
   await expect(page.getByText(/rejected/i)).toBeVisible();
   // The spoofed file never becomes a material.
   await expect(page.getByText("totally-a-report.pdf")).toHaveCount(0);
+  await page.waitForTimeout(3000);
 });
 
 test("a cross-user material download returns 404", async ({ browser }) => {
@@ -77,6 +83,7 @@ test("a cross-user material download returns 404", async ({ browser }) => {
     .fill("Confidential study notes for the owner only.");
   await ownerPage.getByRole("button", { name: "Save text" }).click();
   await expect(ownerPage.getByRole("status")).toContainText("Text saved.");
+  await ownerPage.waitForTimeout(3000);
 
   // Capture the owner's material id from its download URL.
   await ownerPage.getByRole("button", { name: "Download" }).first().click();
@@ -97,6 +104,7 @@ test("a cross-user material download returns 404", async ({ browser }) => {
   const fabricatedId = "00000000-0000-4000-8000-000000000000";
   const response = await attackerPage.goto(`/library/${fabricatedId}`);
   expect(response?.status()).toBe(404);
+  await attackerPage.waitForTimeout(3000);
 
   await attackerCtx.close();
 

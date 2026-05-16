@@ -5,6 +5,9 @@ import { test, expect } from "@playwright/test";
 // capability — it runs against a real server and a real database, so it is
 // kept out of `pnpm test:unit` (which must stay DB-free) and runs only under
 // `pnpm test:e2e`.
+//
+// Each test pauses 3s after major actions so a human watching `--headed` can
+// see the rendered state.
 
 // A fresh email per run so re-runs do not collide on the unique constraint.
 function uniqueEmail() {
@@ -18,6 +21,7 @@ test("a visitor can sign up, edit their profile, and sign out", async ({
 
   // ── Sign up ──
   await page.goto("/signup");
+  await page.waitForTimeout(3000);
   await page.getByLabel("Name").fill("E2E Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("correct-horse-battery");
@@ -30,6 +34,7 @@ test("a visitor can sign up, edit their profile, and sign out", async ({
   ).toBeVisible();
   // Email is shown read-only.
   await expect(page.getByLabel("Email")).toHaveValue(email);
+  await page.waitForTimeout(3000);
 
   // ── Edit the profile ──
   await page.getByLabel("Name").fill("E2E Tester Renamed");
@@ -37,6 +42,7 @@ test("a visitor can sign up, edit their profile, and sign out", async ({
   await page.getByLabel("Target date").fill("2026-12-31");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("status")).toHaveText("Profile saved.");
+  await page.waitForTimeout(3000);
 
   // ── Sign out ──
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -44,6 +50,7 @@ test("a visitor can sign up, edit their profile, and sign out", async ({
   // optional query tail so the assertion is robust either way.
   await page.waitForURL(/\/login(\?|$)/);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await page.waitForTimeout(3000);
 });
 
 test("an unauthenticated visitor is redirected away from /profile", async ({
@@ -55,4 +62,5 @@ test("an unauthenticated visitor is redirected away from /profile", async ({
   // (`**/login**`). A bare `**/login` fails to match the callbackUrl query.
   await page.waitForURL(/\/login(\?|$)/);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await page.waitForTimeout(3000);
 });
