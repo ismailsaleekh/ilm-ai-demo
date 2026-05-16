@@ -1,4 +1,5 @@
-// Global 404 UI — rendered for unknown routes and for `notFound()` calls.
+// Global 404 UI — rendered for unknown routes and for `notFound()` calls
+// (e.g. a cross-user collection id in /library/[collectionId]).
 
 import Link from "next/link";
 

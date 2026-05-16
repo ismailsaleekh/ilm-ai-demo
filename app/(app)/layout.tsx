@@ -1,8 +1,9 @@
 // Layout for the authenticated (app) route group.
 //
-// Every protected page renders inside this shell so they are mutually
-// reachable through a single shared nav bar that also carries the sign-out
-// control. A skip link keeps keyboard navigation fast past the nav.
+// Every protected page (/library, /profile, /billing) renders inside this
+// shell so they are mutually reachable through a single shared nav bar that
+// also carries the sign-out control. A skip link keeps keyboard navigation
+// fast past the nav.
 
 import { AppNav } from "./nav";
 
