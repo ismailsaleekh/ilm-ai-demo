@@ -5,9 +5,6 @@
 // Mobile-first: the links sit in a horizontal, wrap-friendly row that is
 // usable down to small viewports. The current section is marked with
 // `aria-current` for both accessibility and visible styling.
-//
-// The nav grows a link for each new feature; at this checkpoint it carries
-// Library and Profile (Billing arrives with the subscription feature).
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,6 +14,7 @@ import { signOutAction } from "./actions";
 const links = [
   { href: "/library", label: "Library" },
   { href: "/profile", label: "Profile" },
+  { href: "/billing", label: "Billing" },
 ] as const;
 
 export function AppNav() {

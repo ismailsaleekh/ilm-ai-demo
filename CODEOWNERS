@@ -1,0 +1,19 @@
+# CODEOWNERS — human review gates for Ilm AI.
+#
+# A path listed here requires review from the named owner before any PR
+# touching it can merge. Claude Code can EDIT these files; CODEOWNERS is the
+# human gate that ensures a person signs off the change.
+#
+# The Stripe webhook route is the highest-stakes file in the repo — a mistake
+# in signature verification or idempotency is where bugs get expensive. It is
+# also a protected path in .claude/hooks/guard-sensitive.js (edits need a
+# "// human-approved:" marker). Together: the agent may propose the change,
+# the marker records that a human reviewed it, and CODEOWNERS blocks the merge
+# until that human approves the PR.
+
+app/api/stripe/webhook/route.ts @senior-eng
+
+# The database schema and migrations are also protected paths — a schema
+# change is reviewed by a human before merge.
+lib/db/schema.ts @senior-eng
+lib/db/migrations/ @senior-eng

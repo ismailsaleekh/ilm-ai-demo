@@ -12,7 +12,7 @@ import { getSessionUser } from "@/lib/dal/sessions";
 export const metadata = {
   title: "Ilm AI — Session Demo Edition",
   description:
-    "A personal learning materials manager with authentication and a private file-upload library.",
+    "A personal learning materials manager with authentication, a private file-upload library, and Stripe-billed subscriptions.",
 };
 
 const features = [
@@ -23,6 +23,10 @@ const features = [
   {
     title: "Materials library",
     body: "Upload PDFs, documents, or pasted text and organize them into your own named collections.",
+  },
+  {
+    title: "Subscriptions",
+    body: "Start free, then upgrade to Premium with Stripe Checkout for an unlimited library.",
   },
 ];
 
@@ -40,7 +44,7 @@ export default async function Home() {
         </h1>
         <p className="max-w-2xl text-lg text-slate-600">
           A personal learning materials manager. Keep your study materials
-          organized — upload files and group them into your own collections.
+          organized, and upgrade to Premium when you outgrow the free tier.
         </p>
       </div>
 

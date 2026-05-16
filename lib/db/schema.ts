@@ -1,5 +1,6 @@
 // human-approved: 2026-04-18
 // human-approved: 2026-04-22
+// human-approved: 2026-04-28
 //
 // Drizzle ORM schema for Ilm AI.
 //
@@ -155,3 +156,71 @@ export type Collection = typeof collections.$inferSelect;
 export type NewCollection = typeof collections.$inferInsert;
 export type Material = typeof materials.$inferSelect;
 export type NewMaterial = typeof materials.$inferInsert;
+
+// ── F3: Subscription & billing ──────────────────────────────────────────────
+//
+// `subscriptions` mirrors each user's Stripe subscription state into Postgres
+// so the hot path (every upload, every page load) resolves a tier without a
+// Stripe round-trip — `lib/dal/subscription.ts` is the only reader, the
+// webhook is the only writer. One row per user, keyed by `user_id`.
+//
+// `stripe_events` is the idempotency ledger. Stripe guarantees at-least-once
+// webhook delivery, so the same event can arrive more than once. The UNIQUE
+// constraint on `event_id` makes processing exactly-once: the webhook does an
+// insert-then-process, and a re-delivery hits the constraint and is skipped.
+
+export const subscriptions = pgTable("subscriptions", {
+  // One subscription record per user — the user_id is both PK and the
+  // per-user isolation key every subscriptions DAL query is scoped by.
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // The Stripe customer — created at first Checkout, reused for the portal.
+  stripeCustomerId: text("stripe_customer_id").notNull().unique(),
+  // The Stripe subscription id. Null while the user is Free (no subscription).
+  stripeSubscriptionId: text("stripe_subscription_id"),
+  // The resolved tier. `getActiveTier` derives the effective tier from this
+  // plus `status` and `currentPeriodEnd`; the column is the mirrored value.
+  tier: text("tier").$type<"free" | "premium">().notNull().default("free"),
+  // The Stripe subscription status (active, trialing, past_due, canceled …).
+  status: text("status"),
+  // When the current paid period ends — used to expire a lapsed Premium.
+  currentPeriodEnd: timestamp("current_period_end", { mode: "date" }),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+export const stripeEvents = pgTable(
+  "stripe_events",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    // The Stripe event id (e.g. "evt_abc123"). The UNIQUE constraint on this
+    // column is THE idempotency mechanism — a re-delivered event cannot
+    // insert a second row, so its side effect runs at most once.
+    eventId: text("event_id").notNull(),
+    // The Stripe event type (e.g. "customer.subscription.updated").
+    type: text("type").notNull(),
+    // `queued` once the row is inserted; `processed` once the side effect has
+    // committed. A `queued` row found on re-delivery means a prior attempt
+    // crashed between the insert and the side effect — it is re-processed.
+    status: text("status")
+      .$type<"queued" | "processed">()
+      .notNull()
+      .default("queued"),
+    receivedAt: timestamp("received_at", { mode: "date" })
+      .notNull()
+      .defaultNow(),
+    processedAt: timestamp("processed_at", { mode: "date" }),
+  },
+  (event) => [
+    // THE idempotency constraint: one row per Stripe event id, ever.
+    uniqueIndex("stripe_events_event_id_unique").on(event.eventId),
+  ],
+);
+
+export type Subscription = typeof subscriptions.$inferSelect;
+export type NewSubscription = typeof subscriptions.$inferInsert;
+export type StripeEvent = typeof stripeEvents.$inferSelect;
+export type NewStripeEvent = typeof stripeEvents.$inferInsert;

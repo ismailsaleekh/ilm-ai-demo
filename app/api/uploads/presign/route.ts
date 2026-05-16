@@ -13,12 +13,18 @@
 //     metadata only and never reaches the key.
 //   - The presigned POST policy caps the upload at 25 MB and pins the
 //     Content-Type — S3 enforces both server-side.
+//   - The free-tier material cap (F3) is enforced here: a Free user already
+//     at the cap is refused a presigned POST before any upload begins. The
+//     `finalizeUpload` server action re-checks, closing a presign-then-
+//     finalize race.
 
 import { NextResponse } from "next/server";
 
 import { auth } from "@/lib/auth";
 import { sessionUserFromSession } from "@/lib/dal/sessions";
 import { getCollection } from "@/lib/dal/collections";
+import { getActiveTier, countMaterials } from "@/lib/dal/subscription";
+import { FREE_TIER_MATERIAL_CAP } from "@/lib/stripe/products";
 import { prepareUpload } from "@/lib/storage/presign";
 import { presignRequestSchema } from "@/lib/storage/schemas";
 
@@ -48,6 +54,21 @@ export const POST = auth(async (request): Promise<NextResponse> => {
     );
   }
   const { filename, contentType, collectionId } = parsed.data;
+
+  // Free-tier cap (F3): a Free user already holding the maximum number of
+  // materials is refused before a presigned POST is issued. Premium is
+  // unlimited. `finalizeUpload` re-checks, closing the presign→finalize race.
+  if ((await getActiveTier(sessionUser.id)) === "free") {
+    const count = await countMaterials(sessionUser.id);
+    if (count >= FREE_TIER_MATERIAL_CAP) {
+      return NextResponse.json(
+        {
+          error: `Free plan is limited to ${FREE_TIER_MATERIAL_CAP} materials. Upgrade to Premium for unlimited uploads.`,
+        },
+        { status: 402 },
+      );
+    }
+  }
 
   // If a target collection was given, it MUST be owned by the session user.
   // A cross-user collectionId resolves to null → 404, never leaking existence.

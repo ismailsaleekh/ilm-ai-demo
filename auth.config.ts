@@ -51,7 +51,9 @@ export const authConfig = {
       const isLoggedIn = !!session?.user;
       const path = request.nextUrl.pathname;
       const isProtected =
-        path.startsWith("/profile") || path.startsWith("/library");
+        path.startsWith("/profile") ||
+        path.startsWith("/library") ||
+        path.startsWith("/billing");
       if (isProtected) return isLoggedIn;
       return true;
     },

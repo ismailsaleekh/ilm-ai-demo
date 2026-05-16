@@ -61,6 +61,7 @@ test("the authenticated nav bar and pages are usable on a small screen", async (
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Library" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Profile" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Billing" })).toBeVisible();
   await expect(nav.getByRole("button", { name: "Sign out" })).toBeVisible();
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
 

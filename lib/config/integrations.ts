@@ -15,8 +15,8 @@
 // A consumer can then either run the real integration or render an honest
 // "demo mode / not configured" state — never an opaque crash on click.
 //
-// At this checkpoint the only external integration is Google OAuth; the
-// module grows a predicate for each integration later checkpoints add.
+// At this checkpoint the external integrations are Google OAuth and Stripe;
+// the module grows a predicate for each integration later checkpoints add.
 
 /**
  * Substrings that mark a value as a demo placeholder rather than a real
@@ -68,5 +68,43 @@ export function isGoogleOAuthConfigured(): boolean {
   return (
     isConfiguredValue(process.env.AUTH_GOOGLE_ID) &&
     isConfiguredValue(process.env.AUTH_GOOGLE_SECRET)
+  );
+}
+
+/**
+ * Whether the Stripe SECRET KEY is a real, usable key.
+ *
+ * This is the precise fix for H-5: `lib/stripe/client.ts` previously used
+ * `process.env.STRIPE_SECRET_KEY ?? placeholder`, which only substitutes a
+ * fallback for `undefined` — an `STRIPE_SECRET_KEY=` line (empty string) slips
+ * straight through to `new Stripe("")`, which throws at import time. This
+ * predicate treats empty / whitespace / placeholder all as "not configured".
+ */
+export function isStripeSecretConfigured(): boolean {
+  return isConfiguredValue(process.env.STRIPE_SECRET_KEY);
+}
+
+/**
+ * Whether Stripe is configured well enough to run a real billing flow:
+ * Checkout needs BOTH a real secret key AND a real Premium price id. The
+ * billing page uses this to choose between the live billing controls and the
+ * honest "demo mode" state; the checkout route uses it to fail cleanly.
+ */
+export function isStripeBillingConfigured(): boolean {
+  return (
+    isStripeSecretConfigured() &&
+    isConfiguredValue(process.env.STRIPE_PRICE_PREMIUM)
+  );
+}
+
+/**
+ * Whether the Stripe webhook receiver is configured — it needs a real secret
+ * key (to construct the SDK) and a real webhook signing secret (to verify
+ * incoming events).
+ */
+export function isStripeWebhookConfigured(): boolean {
+  return (
+    isStripeSecretConfigured() &&
+    isConfiguredValue(process.env.STRIPE_WEBHOOK_SECRET)
   );
 }

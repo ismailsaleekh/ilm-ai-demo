@@ -24,6 +24,8 @@ import {
   renameMaterial,
   setMaterialCollection,
 } from "@/lib/dal/materials";
+import { getActiveTier, countMaterials } from "@/lib/dal/subscription";
+import { FREE_TIER_MATERIAL_CAP } from "@/lib/stripe/products";
 import { newStorageKey } from "@/lib/storage/keys";
 import { buildDownloadUrl } from "@/lib/storage/presign";
 import {
@@ -39,6 +41,21 @@ export type ActionState =
   | { status: "ok"; message?: string }
   | { status: "error"; message: string }
   | undefined;
+
+/**
+ * Free-tier cap check (F3). Returns `true` when `userId` is at or over the
+ * Free-tier material cap and must be refused; `false` when the upload may
+ * proceed (Premium, or Free under the cap). Re-checked at finalize time so a
+ * presigned POST requested while under the cap cannot be finalized after
+ * another upload has pushed the user to the cap.
+ */
+async function isAtFreeTierCap(userId: string): Promise<boolean> {
+  if ((await getActiveTier(userId)) !== "free") return false;
+  return (await countMaterials(userId)) >= FREE_TIER_MATERIAL_CAP;
+}
+
+/** The user-facing message shown when an upload is refused by the cap. */
+const CAP_MESSAGE = `Free plan is limited to ${FREE_TIER_MATERIAL_CAP} materials. Upgrade to Premium for unlimited uploads.`;
 
 /**
  * Finalize an upload after the browser has posted the file to S3.
@@ -62,6 +79,14 @@ export async function finalizeUpload(input: {
   // Defence in depth: the key must sit under this user's prefix.
   if (!input.key.startsWith(`users/${sessionUser.id}/`)) {
     return { status: "error", message: "Invalid upload." };
+  }
+
+  // Free-tier cap re-check (F3): a presigned POST may have been issued while
+  // the user was under the cap; refuse to persist if they have since reached
+  // it. The stray uploaded object is removed.
+  if (await isAtFreeTierCap(sessionUser.id)) {
+    await deleteObject(input.key);
+    return { status: "error", message: CAP_MESSAGE };
   }
 
   // If a collection was chosen, confirm the session user owns it.
@@ -133,6 +158,11 @@ export async function savePastedText(
     };
   }
   const { filename, content, collectionId } = parsed.data;
+
+  // Free-tier cap (F3): pasted text is a material like any other.
+  if (await isAtFreeTierCap(sessionUser.id)) {
+    return { status: "error", message: CAP_MESSAGE };
+  }
 
   if (collectionId) {
     const collection = await getCollection(sessionUser.id, collectionId);
