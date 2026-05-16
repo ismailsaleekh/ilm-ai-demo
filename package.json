@@ -23,6 +23,7 @@
     "@aws-sdk/client-s3": "3.1048.0",
     "@aws-sdk/s3-presigned-post": "3.1048.0",
     "@aws-sdk/s3-request-presigner": "3.1048.0",
+    "@node-rs/argon2": "2.0.2",
     "drizzle-orm": "0.45.2",
     "grammy": "1.42.0",
     "next": "16.2.6",
@@ -31,7 +32,8 @@
     "pg": "8.16.3",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "stripe": "22.1.1"
+    "stripe": "22.1.1",
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@playwright/test": "1.60.0",
