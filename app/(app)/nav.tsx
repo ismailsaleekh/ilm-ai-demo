@@ -6,15 +6,18 @@
 // usable down to small viewports. The current section is marked with
 // `aria-current` for both accessibility and visible styling.
 //
-// At this checkpoint only the Profile section exists; the nav grows a link
-// for each new feature as later checkpoints add Library and Billing.
+// The nav grows a link for each new feature; at this checkpoint it carries
+// Library and Profile (Billing arrives with the subscription feature).
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { signOutAction } from "./actions";
 
-const links = [{ href: "/profile", label: "Profile" }] as const;
+const links = [
+  { href: "/library", label: "Library" },
+  { href: "/profile", label: "Profile" },
+] as const;
 
 export function AppNav() {
   const pathname = usePathname();
@@ -26,7 +29,7 @@ export function AppNav() {
         className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-3"
       >
         <Link
-          href="/profile"
+          href="/library"
           className="text-base font-bold tracking-tight focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2"
         >
           Ilm AI

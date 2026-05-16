@@ -1,4 +1,5 @@
 // human-approved: 2026-04-18
+// human-approved: 2026-04-22
 //
 // Drizzle ORM schema for Ilm AI.
 //
@@ -19,6 +20,7 @@ import {
   primaryKey,
   integer,
   date,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
 
@@ -88,3 +90,68 @@ export const verificationTokens = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
+
+// ── F2: Materials library ───────────────────────────────────────────────────
+//
+// A `collection` is a user-named folder; a `material` is one uploaded file (or
+// pasted-text blob) stored in S3-compatible object storage. Both tables carry
+// a `user_id` FK to `users` — that column is the per-user isolation key the
+// DAL (`lib/dal/materials.ts`, `lib/dal/collections.ts`) scopes every query
+// by. The storage key is a server-minted UUID path; the user-supplied
+// filename lives ONLY in the `filename` metadata column, never in the key.
+
+export const collections = pgTable(
+  "collections",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    // The owning user — the isolation key for every collections DAL query.
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // User-chosen name (e.g. "Cloud Architecture") — not a preset category.
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (collection) => [
+    // A user cannot have two collections with the same name; different users
+    // may reuse a name freely.
+    uniqueIndex("collections_user_id_name_unique").on(
+      collection.userId,
+      collection.name,
+    ),
+  ],
+);
+
+export const materials = pgTable("materials", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  // The owning user — the isolation key for every materials DAL query.
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // Optional collection. ON DELETE set null: deleting a collection leaves its
+  // materials in the library as uncollected, it does not delete them.
+  collectionId: text("collection_id").references(() => collections.id, {
+    onDelete: "set null",
+  }),
+  // Original user-supplied filename — METADATA ONLY. It is never used to build
+  // the storage key, so it cannot drive path traversal or key collisions.
+  filename: text("filename").notNull(),
+  // Server-minted object key: `users/<userId>/<materialUUID>`.
+  storageKey: text("storage_key").notNull().unique(),
+  // The validated MIME type (magic-byte verified — not the client header).
+  contentType: text("content_type").notNull(),
+  // Object size in bytes.
+  sizeBytes: integer("size_bytes").notNull(),
+  // `file` for an uploaded file, `pasted` for pasted-text content.
+  kind: text("kind").$type<"file" | "pasted">().notNull(),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+export type Collection = typeof collections.$inferSelect;
+export type NewCollection = typeof collections.$inferInsert;
+export type Material = typeof materials.$inferSelect;
+export type NewMaterial = typeof materials.$inferInsert;

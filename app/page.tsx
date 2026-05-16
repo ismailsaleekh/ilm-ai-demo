@@ -11,7 +11,8 @@ import { getSessionUser } from "@/lib/dal/sessions";
 
 export const metadata = {
   title: "Ilm AI — Session Demo Edition",
-  description: "A personal learning materials manager. Sign up to get started.",
+  description:
+    "A personal learning materials manager with authentication and a private file-upload library.",
 };
 
 const features = [
@@ -19,13 +20,17 @@ const features = [
     title: "Profiles & auth",
     body: "Email/password and Google sign-in, with a private profile for your learning goal and target date.",
   },
+  {
+    title: "Materials library",
+    body: "Upload PDFs, documents, or pasted text and organize them into your own named collections.",
+  },
 ];
 
 export default async function Home() {
   // If the visitor is already signed in, the landing page is not useful —
   // send them to the app rather than show login/signup CTAs.
   const sessionUser = await getSessionUser();
-  if (sessionUser) redirect("/profile");
+  if (sessionUser) redirect("/library");
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col justify-center gap-10 px-6 py-16">
@@ -34,8 +39,8 @@ export default async function Home() {
           Ilm AI — Session Demo Edition
         </h1>
         <p className="max-w-2xl text-lg text-slate-600">
-          A personal learning materials manager. Create an account to set up
-          your profile and start organizing your learning.
+          A personal learning materials manager. Keep your study materials
+          organized — upload files and group them into your own collections.
         </p>
       </div>
 

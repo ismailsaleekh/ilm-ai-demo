@@ -35,7 +35,7 @@ export default function middleware(
 }
 
 export const config = {
-  // Run on the (app) route group — currently /profile — and skip Next.js
+  // Run on the (app) route group — /profile and /library — and skip Next.js
   // internals, the auth API, and static assets.
-  matcher: ["/profile/:path*"],
+  matcher: ["/profile/:path*", "/library/:path*"],
 };

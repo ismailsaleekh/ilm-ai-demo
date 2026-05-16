@@ -1,0 +1,2 @@
+These are study notes for the Ilm AI demo.
+Line two of plain text.

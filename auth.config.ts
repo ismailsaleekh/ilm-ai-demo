@@ -49,7 +49,9 @@ export const authConfig = {
     // Optimistic route protection used by middleware. The DAL is the real gate.
     authorized({ auth: session, request }) {
       const isLoggedIn = !!session?.user;
-      const isProtected = request.nextUrl.pathname.startsWith("/profile");
+      const path = request.nextUrl.pathname;
+      const isProtected =
+        path.startsWith("/profile") || path.startsWith("/library");
       if (isProtected) return isLoggedIn;
       return true;
     },
