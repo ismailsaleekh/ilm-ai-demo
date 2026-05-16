@@ -99,9 +99,37 @@ function MaterialRow({
     });
   }
 
+  function handleToggleFavorite() {
+    setError(null);
+    startTransition(async () => {
+      const response = await fetch(`/api/materials/${material.id}/favorite`, {
+        method: "POST",
+      });
+      if (!response.ok) {
+        setError("Could not update favorite.");
+        return;
+      }
+      router.refresh();
+    });
+  }
+
   return (
     <li className="flex flex-col gap-1 py-3">
       <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={handleToggleFavorite}
+          disabled={pending}
+          aria-pressed={material.isFavorite}
+          aria-label={
+            material.isFavorite
+              ? `Remove ${material.filename} from favorites`
+              : `Add ${material.filename} to favorites`
+          }
+          className="text-base leading-none text-amber-500 disabled:opacity-50"
+        >
+          {material.isFavorite ? "★" : "☆"}
+        </button>
         <span className="text-sm font-medium">{material.filename}</span>
         <span className="text-xs text-slate-500">
           {formatType(material.contentType)} · {formatBytes(material.sizeBytes)}{" "}

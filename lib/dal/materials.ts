@@ -9,7 +9,7 @@
 // The `dal-isolation-reviewer` and `file-upload-security-reviewer` sub-agents
 // audit this module against that rule.
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, not } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { materials, type Material } from "@/lib/db/schema";
 
@@ -21,6 +21,8 @@ export type MaterialView = {
   sizeBytes: number;
   kind: "file" | "pasted";
   collectionId: string | null;
+  /** Whether the owning user has starred this material as a favorite. */
+  isFavorite: boolean;
   createdAt: Date;
 };
 
@@ -47,6 +49,7 @@ function toView(row: Material): MaterialView {
     sizeBytes: row.sizeBytes,
     kind: row.kind,
     collectionId: row.collectionId,
+    isFavorite: row.isFavorite,
     createdAt: row.createdAt,
   };
 }
@@ -168,6 +171,34 @@ export async function setMaterialCollection(
   const [row] = await db
     .update(materials)
     .set({ collectionId })
+    .where(and(eq(materials.id, materialId), eq(materials.userId, userId)))
+    .returning();
+  return row ? toView(row) : null;
+}
+
+/**
+ * Toggle the favorite flag on a material owned by `userId`.
+ *
+ * Owner-scoped exactly like every other mutating function in this module:
+ * the `WHERE id = ? AND user_id = ?` clause means the update can only ever
+ * touch the session user's own row. A `materialId` belonging to another user
+ * — or one that does not exist — matches no row, so `UPDATE … RETURNING`
+ * yields nothing and the function returns `null`. The route turns that
+ * `null` into a 404, never a 403, so a non-owner cannot even learn the
+ * material exists, let alone flip its favorite flag.
+ *
+ * The flag is flipped relative to its current stored value via a SQL
+ * expression (`NOT is_favorite`), so the toggle is a single owner-scoped
+ * statement with no read-then-write gap.
+ */
+export async function toggleFavorite(
+  userId: string,
+  materialId: string,
+): Promise<MaterialView | null> {
+  if (!userId || !materialId) return null;
+  const [row] = await db
+    .update(materials)
+    .set({ isFavorite: not(materials.isFavorite) })
     .where(and(eq(materials.id, materialId), eq(materials.userId, userId)))
     .returning();
   return row ? toView(row) : null;

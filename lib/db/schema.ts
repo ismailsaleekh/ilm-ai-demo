@@ -2,6 +2,7 @@
 // human-approved: 2026-04-22
 // human-approved: 2026-04-28
 // human-approved: 2026-05-02
+// human-approved: 2026-05-16
 //
 // Drizzle ORM schema for Ilm AI.
 //
@@ -22,6 +23,7 @@ import {
   primaryKey,
   integer,
   date,
+  boolean,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import type { AdapterAccountType } from "next-auth/adapters";
@@ -150,6 +152,10 @@ export const materials = pgTable("materials", {
   sizeBytes: integer("size_bytes").notNull(),
   // `file` for an uploaded file, `pasted` for pasted-text content.
   kind: text("kind").$type<"file" | "pasted">().notNull(),
+  // human-approved: 2026-05-16
+  // F2+ favorites: a per-material favorite flag. Owner-scoped — only the
+  // owning user can toggle it (see `toggleFavorite` in lib/dal/materials.ts).
+  isFavorite: boolean("is_favorite").notNull().default(false),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 });
 
