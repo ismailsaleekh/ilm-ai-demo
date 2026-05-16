@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
-// Proves the graceful-degradation gate: `lib/config/integrations.ts` is the
-// single place the app decides "is integration X configured?". The whole
-// degradation story depends on these predicates treating an EMPTY-STRING env
-// var (a `STRIPE_SECRET_KEY=` line — defect H-5) and a demo PLACEHOLDER the
-// same as "not configured", while accepting a real value.
+// Proves the R3 graceful-degradation gate: `lib/config/integrations.ts` is the
+// single place the app decides "is integration X configured?". The whole R3
+// wave depends on these predicates treating an EMPTY-STRING env var (an
+// `STRIPE_SECRET_KEY=` line — defect H-5) and a demo PLACEHOLDER the same as
+// "not configured", while accepting a real value.
 //
 // `process.env` is a per-test sandbox: every relevant key is cleared in
 // `beforeEach` and the original env is restored in `afterEach`, so these
@@ -13,6 +13,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import {
   isConfiguredValue,
   isGoogleOAuthConfigured,
+  isTelegramConfigured,
   isStripeSecretConfigured,
   isStripeBillingConfigured,
   isStripeWebhookConfigured,
@@ -21,6 +22,7 @@ import {
 const KEYS = [
   "AUTH_GOOGLE_ID",
   "AUTH_GOOGLE_SECRET",
+  "TELEGRAM_BOT_TOKEN",
   "STRIPE_SECRET_KEY",
   "STRIPE_PRICE_PREMIUM",
   "STRIPE_WEBHOOK_SECRET",
@@ -73,6 +75,12 @@ describe("isConfiguredValue", () => {
 
   it("accepts a real-looking value", () => {
     expect(isConfiguredValue("sk_live_51Habc123realkeyvalue")).toBe(true);
+    expect(
+      isConfiguredValue("123456789:AAExampleLooksRealButContainsExampl"),
+    ).toBe(false);
+    expect(isConfiguredValue("987654321:AAHrealtokenmaterialhere0011")).toBe(
+      true,
+    );
   });
 });
 
@@ -165,5 +173,32 @@ describe("isGoogleOAuthConfigured (defect H-3)", () => {
     process.env.AUTH_GOOGLE_ID = "812abc.apps.googleusercontent.com";
     process.env.AUTH_GOOGLE_SECRET = "GOCSPX-realGoogleSecretMaterial";
     expect(isGoogleOAuthConfigured()).toBe(true);
+  });
+});
+
+describe("isTelegramConfigured", () => {
+  it("is false when TELEGRAM_BOT_TOKEN is unset", () => {
+    expect(isTelegramConfigured()).toBe(false);
+  });
+
+  it("is false when TELEGRAM_BOT_TOKEN is an empty string", () => {
+    process.env.TELEGRAM_BOT_TOKEN = "";
+    expect(isTelegramConfigured()).toBe(false);
+  });
+
+  it("is false for the bot's all-zero placeholder token", () => {
+    process.env.TELEGRAM_BOT_TOKEN =
+      "000000000:unconfigured-telegram-bot-token-placeholdr";
+    expect(isTelegramConfigured()).toBe(false);
+  });
+
+  it("is false for any all-zero numeric id even without a placeholder marker", () => {
+    process.env.TELEGRAM_BOT_TOKEN = "0:AAHsomethingthatlooksrealenough00";
+    expect(isTelegramConfigured()).toBe(false);
+  });
+
+  it("is true for a real-looking bot token", () => {
+    process.env.TELEGRAM_BOT_TOKEN = "987654321:AAHrealtokenmaterialhere0011";
+    expect(isTelegramConfigured()).toBe(true);
   });
 });

@@ -2,9 +2,12 @@
 //
 // Scoped deliberately to this leaf segment rather than living at the app
 // root: a root-level `loading.tsx` wraps EVERY route in a Suspense boundary,
-// which can commit a 200 response before a server component finishes — and
-// would later mask the 404 status of dynamic routes. Segment-scoped loading
-// files keep the loading UX exactly where data-fetch latency warrants it.
+// which commits a 200 response before a server component can call
+// `notFound()` — that turned a cross-user `/library/[collectionId]` probe
+// into a 200 instead of a 404. Segment-scoped loading files keep the loading
+// UX exactly where data-fetch latency warrants it, without intercepting the
+// 404 status of the `[collectionId]` route (which has no `loading.tsx`
+// ancestor and therefore reports 404 correctly).
 
 export default function ProfileLoading() {
   return (

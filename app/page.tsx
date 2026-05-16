@@ -2,7 +2,7 @@
 //
 // Unauthenticated visitors get a clear product intro and the two primary
 // calls to action (Log in / Sign up). Authenticated visitors are sent
-// straight to their profile so the front door is never a dead end.
+// straight to their library so the front door is never a dead end.
 
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -12,7 +12,7 @@ import { getSessionUser } from "@/lib/dal/sessions";
 export const metadata = {
   title: "Ilm AI — Session Demo Edition",
   description:
-    "A personal learning materials manager with authentication, a private file-upload library, and Stripe-billed subscriptions.",
+    "A personal learning materials manager with authentication, file upload, Stripe-billed subscriptions, and a Telegram reminder bot.",
 };
 
 const features = [
@@ -27,6 +27,10 @@ const features = [
   {
     title: "Subscriptions",
     body: "Start free, then upgrade to Premium with Stripe Checkout for an unlimited library.",
+  },
+  {
+    title: "Telegram bot",
+    body: "Link your account for daily reminders, streaks, and a /status command on the go.",
   },
 ];
 
@@ -44,7 +48,8 @@ export default async function Home() {
         </h1>
         <p className="max-w-2xl text-lg text-slate-600">
           A personal learning materials manager. Keep your study materials
-          organized, and upgrade to Premium when you outgrow the free tier.
+          organized, upgrade when you outgrow the free tier, and stay on track
+          with Telegram reminders.
         </p>
       </div>
 

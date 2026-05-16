@@ -8,7 +8,9 @@ import { redirect } from "next/navigation";
 
 import { getSessionUser } from "@/lib/dal/sessions";
 import { getUserProfile } from "@/lib/dal/users";
+import { getTelegramLinkView } from "@/lib/dal/telegram";
 import { ProfileForm } from "./profile-form";
+import { TelegramSection } from "./telegram-section";
 
 export const metadata = {
   title: "Your profile — Ilm AI",
@@ -23,8 +25,10 @@ export default async function ProfilePage() {
   const profile = await getUserProfile(sessionUser.id);
   if (!profile) redirect("/login");
 
+  const telegramLink = await getTelegramLinkView(sessionUser.id);
+
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 px-6 py-12">
+    <main className="mx-auto flex max-w-md flex-col gap-8 px-6 py-12">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Your profile</h1>
         <p className="mt-1 text-sm text-slate-600">
@@ -32,6 +36,7 @@ export default async function ProfilePage() {
         </p>
       </div>
       <ProfileForm profile={profile} />
+      <TelegramSection link={telegramLink} />
     </main>
   );
 }

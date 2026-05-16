@@ -1,6 +1,7 @@
 // human-approved: 2026-04-18
 // human-approved: 2026-04-22
 // human-approved: 2026-04-28
+// human-approved: 2026-05-02
 //
 // Drizzle ORM schema for Ilm AI.
 //
@@ -224,3 +225,69 @@ export type Subscription = typeof subscriptions.$inferSelect;
 export type NewSubscription = typeof subscriptions.$inferInsert;
 export type StripeEvent = typeof stripeEvents.$inferSelect;
 export type NewStripeEvent = typeof stripeEvents.$inferInsert;
+
+// ── F4: Telegram bot ────────────────────────────────────────────────────────
+//
+// `telegram_links` holds one row per user — created when the user first
+// requests linkage in the app. It carries three concerns:
+//
+//   1. The one-time LINK CODE. Only the SHA-256 hash of the code is stored
+//      (`link_code_hash`) — never the plaintext — together with an expiry
+//      (`link_code_expires_at`, at most 300s after minting) and an attempt
+//      counter (`link_code_attempts`, capped at 5). A database leak therefore
+//      exposes no usable codes.
+//   2. The LINKAGE itself: `telegram_chat_id` is set once a valid `/start
+//      <code>` is redeemed, and the code fields are cleared so the code can
+//      never link a second chat.
+//   3. The REMINDER + STREAK state the node-cron jobs read and write:
+//      `reminder_time` (the user-chosen HH:MM), `streak_count`,
+//      `last_active_on`, and `last_reminded_on`.
+//
+// `user_id` is both the primary key and the per-user isolation key every
+// `lib/dal/telegram.ts` query is scoped by.
+
+export const telegramLinks = pgTable(
+  "telegram_links",
+  {
+    // One linkage record per user — the user_id is both PK and the per-user
+    // isolation key every telegram DAL query is scoped by.
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // SHA-256 hash of the one-time link code. The plaintext code is shown to
+    // the user once and never persisted; only this hash is stored. Null once
+    // the code has been redeemed or cleared.
+    linkCodeHash: text("link_code_hash"),
+    // When the current link code expires — minted at `now + 300s` at most.
+    linkCodeExpiresAt: timestamp("link_code_expires_at", { mode: "date" }),
+    // Failed verification attempts against the current code; the code is
+    // invalidated once this reaches 5.
+    linkCodeAttempts: integer("link_code_attempts").notNull().default(0),
+    // The linked Telegram chat id. Null until a valid `/start <code>` is
+    // redeemed. UNIQUE — one Telegram chat links to at most one user.
+    telegramChatId: text("telegram_chat_id"),
+    // The user-chosen daily-reminder time, stored as "HH:MM" (24h, the
+    // scheduler's timezone). Null disables the reminder.
+    reminderTime: text("reminder_time"),
+    // The current consecutive-day engagement streak.
+    streakCount: integer("streak_count").notNull().default(0),
+    // The last day (date only) the user engaged — drives the streak count.
+    lastActiveOn: date("last_active_on", { mode: "string" }),
+    // The last day a daily reminder was sent — makes the reminder job
+    // idempotent (a user is reminded at most once per day).
+    lastRemindedOn: date("last_reminded_on", { mode: "string" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (link) => [
+    // One Telegram chat links to at most one Ilm AI user.
+    uniqueIndex("telegram_links_telegram_chat_id_unique").on(
+      link.telegramChatId,
+    ),
+    // The link-code redemption path looks a code up by its hash.
+    uniqueIndex("telegram_links_link_code_hash_unique").on(link.linkCodeHash),
+  ],
+);
+
+export type TelegramLink = typeof telegramLinks.$inferSelect;
+export type NewTelegramLink = typeof telegramLinks.$inferInsert;
