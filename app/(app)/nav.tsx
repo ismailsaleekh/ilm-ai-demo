@@ -12,6 +12,7 @@ import { usePathname } from "next/navigation";
 import { signOutAction } from "./actions";
 
 const links = [
+  { href: "/assistant", label: "Assistant" },
   { href: "/library", label: "Library" },
   { href: "/chat", label: "Chat" },
   { href: "/quiz", label: "Quiz" },
