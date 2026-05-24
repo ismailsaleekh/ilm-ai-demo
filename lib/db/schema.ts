@@ -5,6 +5,7 @@
 // human-approved: 2026-05-15  (AI scaffold: add materials.extracted_text)
 // human-approved: 2026-05-19  (AI quiz: add quiz_sessions, quiz_answers)
 // human-approved: 2026-05-23  (AI plan: add learning_plans)
+// human-approved: 2026-05-24  (AI gap-detection: add concept_struggles)
 //
 // Drizzle ORM schema for Ilm AI.
 //
@@ -381,3 +382,31 @@ export const learningPlans = pgTable("learning_plans", {
 
 export type LearningPlanRow = typeof learningPlans.$inferSelect;
 export type NewLearningPlan = typeof learningPlans.$inferInsert;
+
+// ── Session 2 / ai-c5: Knowledge gap detection ──────────────────────────────
+//
+// `concept_struggles` stores approved ConceptStruggle rows from the gap-
+// detection graph. We store individual concept rows (not full reports) so
+// future queries can join across multiple reports — e.g., "show me every
+// time the user struggled with concept X over the past year".
+//
+// Per-user isolation: `user_id` FK + every DAL query scoped by userId.
+
+export const conceptStruggles = pgTable("concept_struggles", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  concept: text("concept").notNull(),
+  attempts: integer("attempts").notNull(),
+  correctRate: integer("correct_rate_pct").notNull(),
+  // The full ConceptStruggle JSON (so insight + reviewSuggestion + evidence
+  // are preserved and replayable).
+  detail: text("detail").notNull(),
+  recordedAt: timestamp("recorded_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+export type ConceptStruggleRow = typeof conceptStruggles.$inferSelect;
+export type NewConceptStruggle = typeof conceptStruggles.$inferInsert;

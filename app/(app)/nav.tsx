@@ -17,6 +17,7 @@ const links = [
   { href: "/chat", label: "Chat" },
   { href: "/quiz", label: "Quiz" },
   { href: "/plan", label: "Plan" },
+  { href: "/gaps", label: "Gaps" },
   { href: "/profile", label: "Profile" },
   { href: "/billing", label: "Billing" },
 ] as const;

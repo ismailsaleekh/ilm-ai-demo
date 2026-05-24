@@ -16,6 +16,8 @@ import { Bot } from "grammy";
 import { rateLimit } from "@/lib/telegram/middleware/rateLimit";
 import { handleStart } from "@/lib/telegram/commands/start";
 import { handleStatus } from "@/lib/telegram/commands/status";
+import { handleQuiz, handleAnswer } from "@/lib/telegram/commands/quiz";
+import { handleGaps } from "@/lib/telegram/commands/gaps";
 import { isTelegramConfigured } from "@/lib/config/integrations";
 
 /**
@@ -65,6 +67,15 @@ export function createBot(token: string = botToken()): Bot {
 
   // /status — the linked user's current streak and learning goal.
   bot.command("status", handleStatus);
+
+  // /quiz <materialId> — generate a quiz question via quizQuestionGraph (ai-c5).
+  bot.command("quiz", handleQuiz);
+
+  // /answer <sessionId> <A|B|C|D> — grade an answer via quizAnswerGraph (ai-c5).
+  bot.command("answer", handleAnswer);
+
+  // /gaps — show recent persisted concept_struggles (ai-c5).
+  bot.command("gaps", handleGaps);
 
   return bot;
 }

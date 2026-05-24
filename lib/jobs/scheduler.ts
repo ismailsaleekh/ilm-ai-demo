@@ -19,6 +19,7 @@
 import { schedule, type ScheduledTask } from "node-cron";
 import { runReminderJob } from "@/lib/jobs/reminder";
 import { runStreakJob } from "@/lib/jobs/streak";
+import { runGapReportWeekly } from "@/lib/jobs/gap-report-weekly";
 
 /**
  * The timezone every schedule is anchored to. A user's chosen "HH:MM" reminder
@@ -67,6 +68,22 @@ export function startScheduler(): ScheduledTask[] {
       },
       {
         name: "telegram-streak-check",
+        timezone: SCHEDULER_TIMEZONE,
+        noOverlap: true,
+      },
+    ),
+  );
+
+  // Sunday 20:00 — weekly AI gap report digest (ai-c5).
+  // Auto-approval is gated by GAP_REPORT_CRON_AUTO_APPROVE=true.
+  tasks.push(
+    schedule(
+      "0 20 * * 0",
+      async () => {
+        await runGapReportWeekly();
+      },
+      {
+        name: "ai-gap-report-weekly",
         timezone: SCHEDULER_TIMEZONE,
         noOverlap: true,
       },
