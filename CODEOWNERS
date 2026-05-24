@@ -17,3 +17,11 @@ app/api/stripe/webhook/route.ts @senior-eng
 # change is reviewed by a human before merge.
 lib/db/schema.ts @senior-eng
 lib/db/migrations/ @senior-eng
+
+# Session 2 — the AI orchestration layer. Graphs, schemas, prompts, tools,
+# and the checkpointer bootstrap. Production AI features cost money on every
+# call; a human reviews every change to confirm the patterns from
+# .claude/skills/ai-orchestration/ are followed (typed StateGraphs, Zod
+# boundaries, per-node model picking, no free-form multi-agent chat).
+lib/ai/ @senior-eng
+app/api/ai/ @senior-eng

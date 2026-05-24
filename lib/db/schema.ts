@@ -2,6 +2,7 @@
 // human-approved: 2026-04-22
 // human-approved: 2026-04-28
 // human-approved: 2026-05-02
+// human-approved: 2026-05-15  (AI scaffold: add materials.extracted_text)
 //
 // Drizzle ORM schema for Ilm AI.
 //
@@ -150,6 +151,13 @@ export const materials = pgTable("materials", {
   sizeBytes: integer("size_bytes").notNull(),
   // `file` for an uploaded file, `pasted` for pasted-text content.
   kind: text("kind").$type<"file" | "pasted">().notNull(),
+  // Plain-text extraction of the material's content, populated out-of-
+  // band (e.g., by an upload-time parser). Nullable — legacy and not-
+  // yet-extracted materials are valid. AI agents read this column via
+  // the `read_material` tool to ground answers without a retrieval
+  // pipeline. This is NOT a RAG embedding; it is the literal text of
+  // the document, stored once per material.
+  extractedText: text("extracted_text"),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 });
 
