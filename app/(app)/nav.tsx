@@ -13,6 +13,7 @@ import { signOutAction } from "./actions";
 
 const links = [
   { href: "/library", label: "Library" },
+  { href: "/chat", label: "Chat" },
   { href: "/profile", label: "Profile" },
   { href: "/billing", label: "Billing" },
 ] as const;
