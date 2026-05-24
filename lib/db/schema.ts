@@ -4,6 +4,7 @@
 // human-approved: 2026-05-02
 // human-approved: 2026-05-15  (AI scaffold: add materials.extracted_text)
 // human-approved: 2026-05-19  (AI quiz: add quiz_sessions, quiz_answers)
+// human-approved: 2026-05-23  (AI plan: add learning_plans)
 //
 // Drizzle ORM schema for Ilm AI.
 //
@@ -353,3 +354,30 @@ export type QuizSession = typeof quizSessions.$inferSelect;
 export type NewQuizSession = typeof quizSessions.$inferInsert;
 export type QuizAnswer = typeof quizAnswers.$inferSelect;
 export type NewQuizAnswer = typeof quizAnswers.$inferInsert;
+
+// ── Session 2 / ai-c4: Learning plans ───────────────────────────────────────
+//
+// `learning_plans` stores generated LearningPlan rows. Plans are written with
+// `approved_at = null` (pendingApproval = true on the JSON); the user
+// explicitly approves via the UI which flips the timestamp. In ai-c5 the
+// interrupt-based HITL flow takes over the approval logic — the persistence
+// shape stays identical.
+
+export const learningPlans = pgTable("learning_plans", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  goal: text("goal").notNull(),
+  targetDate: date("target_date", { mode: "string" }).notNull(),
+  // The full LearningPlan JSON.
+  plan: text("plan").notNull(),
+  // null until the user approves; the timestamp of approval otherwise.
+  approvedAt: timestamp("approved_at", { mode: "date" }),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+export type LearningPlanRow = typeof learningPlans.$inferSelect;
+export type NewLearningPlan = typeof learningPlans.$inferInsert;
