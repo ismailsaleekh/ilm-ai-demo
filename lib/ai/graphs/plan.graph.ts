@@ -68,6 +68,7 @@ export type PlanState = typeof State.State;
 
 // ─── orchestrator ───────────────────────────────────────────────
 
+// budget-guard: 4000
 const orchestrator = async (state: typeof State.State) => {
   const collections = await listCollections(state.userId);
   const materials = await listMaterials(state.userId);
@@ -151,6 +152,7 @@ const topicWorker = async (state: typeof State.State) => {
 
 // ─── synthesizer ────────────────────────────────────────────────
 
+// budget-guard: 8000
 const synthesizer = async (state: typeof State.State) => {
   if (!state.scaffold || state.topicPlans.length === 0) {
     return { plan: null };
