@@ -3,6 +3,7 @@
 // human-approved: 2026-04-28
 // human-approved: 2026-05-02
 // human-approved: 2026-05-15  (AI scaffold: add materials.extracted_text)
+// human-approved: 2026-05-19  (AI quiz: add quiz_sessions, quiz_answers)
 //
 // Drizzle ORM schema for Ilm AI.
 //
@@ -299,3 +300,56 @@ export const telegramLinks = pgTable(
 
 export type TelegramLink = typeof telegramLinks.$inferSelect;
 export type NewTelegramLink = typeof telegramLinks.$inferInsert;
+
+// ── Session 2 / ai-c2: Quiz history ─────────────────────────────────────────
+//
+// `quiz_sessions` stores a generated quiz question between the question-
+// generation phase and the user-picks-an-answer phase. `quiz_answers` stores
+// the graded answer with its explanation. Both are scoped by `user_id` —
+// `lib/dal/quiz.ts` enforces this on every read and write.
+
+export const quizSessions = pgTable("quiz_sessions", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  materialId: text("material_id")
+    .notNull()
+    .references(() => materials.id, { onDelete: "cascade" }),
+  // The full generated QuizQuestion (JSON). Storing it lets us replay,
+  // audit, and reference back from quiz_answers without re-running the
+  // generator.
+  question: text("question").notNull(), // JSON-encoded QuizQuestion
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+export const quizAnswers = pgTable("quiz_answers", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  sessionId: text("session_id")
+    .notNull()
+    .references(() => quizSessions.id, { onDelete: "cascade" }),
+  // Denormalised user_id — lets every quiz_answers query scope by userId
+  // without a join, and makes the DAL isolation rule structurally explicit.
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  // 0..3 — the choice the learner picked.
+  studentAnswerIndex: integer("student_answer_index").notNull(),
+  // The integer-comparison grade.
+  isCorrect: text("is_correct").$type<"true" | "false">().notNull(),
+  // 0..1; 0 or 1 for multiple-choice.
+  partialCredit: integer("partial_credit").notNull(),
+  // The full generated Explanation (JSON). Stored so the post-grade UI
+  // is reloadable and the gap-detection feature (ai-c5) can read it back.
+  explanation: text("explanation").notNull(), // JSON-encoded Explanation
+  answeredAt: timestamp("answered_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+export type QuizSession = typeof quizSessions.$inferSelect;
+export type NewQuizSession = typeof quizSessions.$inferInsert;
+export type QuizAnswer = typeof quizAnswers.$inferSelect;
+export type NewQuizAnswer = typeof quizAnswers.$inferInsert;
