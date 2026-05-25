@@ -28,6 +28,7 @@ import { createModel } from "@/lib/ai/models";
 import { getCheckpointer } from "@/lib/ai/checkpointer";
 import { cacheable } from "@/lib/ai/prompts/shared.prompt";
 import { COMPANION_PROMPT } from "@/lib/ai/prompts/companion.prompt";
+import { lastMessageText } from "@/lib/ai/utils/messages";
 import {
   CompanionAnswer,
   type CompanionAnswer as CompanionAnswerType,
@@ -81,18 +82,7 @@ const groundAnswer = async (state: typeof State.State) => {
     };
   }
 
-  const question = (() => {
-    const last = state.messages.at(-1);
-    if (!last) return "";
-    const c = last.content;
-    return typeof c === "string"
-      ? c
-      : Array.isArray(c)
-        ? c
-            .map((b) => (typeof b === "string" ? b : "text" in b ? b.text : ""))
-            .join("\n")
-        : "";
-  })();
+  const question = lastMessageText(state.messages);
 
   const model = createModel("generation", { streaming: true });
   const structured = model.withStructuredOutput(CompanionAnswer);

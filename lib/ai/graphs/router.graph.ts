@@ -22,6 +22,7 @@ import { createModel } from "@/lib/ai/models";
 import { getCheckpointer } from "@/lib/ai/checkpointer";
 import { cacheable } from "@/lib/ai/prompts/shared.prompt";
 import { ROUTER_PROMPT } from "@/lib/ai/prompts/router.prompt";
+import { lastMessageText } from "@/lib/ai/utils/messages";
 import {
   Intent,
   RouterDecision,
@@ -40,17 +41,7 @@ export type RouterState = typeof State.State;
 
 // Classifier node — Haiku 4.5, structured output.
 const classify = async (state: typeof State.State) => {
-  const userMessage = (() => {
-    const last = state.messages.at(-1);
-    const c = last?.content;
-    return typeof c === "string"
-      ? c
-      : Array.isArray(c)
-        ? c
-            .map((b) => (typeof b === "string" ? b : "text" in b ? b.text : ""))
-            .join("\n")
-        : "";
-  })();
+  const userMessage = lastMessageText(state.messages);
   const model = createModel("routing").withStructuredOutput(RouterDecision);
   const decision = await model.invoke([
     new SystemMessage({
