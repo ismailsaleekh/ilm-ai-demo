@@ -17,12 +17,18 @@
 // `cache_control` is harmless (the cache is silently bypassed).
 
 import { SystemMessage } from "@langchain/core/messages";
+import { AI_PROVIDER } from "@/lib/ai/config";
 
-/** A single cacheable content block (Anthropic's content-block shape). */
+/**
+ * A single text content block, optionally carrying Anthropic's
+ * `cache_control`. The cache field is Anthropic-specific — other
+ * providers (e.g. OpenRouter / DeepSeek) reject or ignore it, so it
+ * is only emitted when the configured provider is Anthropic.
+ */
 export interface CacheableBlock {
   type: "text";
   text: string;
-  cache_control: { type: "ephemeral"; ttl?: "5m" | "1h" };
+  cache_control?: { type: "ephemeral"; ttl?: "5m" | "1h" };
 }
 
 /**
@@ -44,11 +50,13 @@ export function cacheable(
   text: string,
   ttl: "5m" | "1h" = "5m",
 ): CacheableBlock {
-  return {
-    type: "text",
-    text,
-    cache_control: { type: "ephemeral", ttl },
-  };
+  // cache_control only makes sense on Anthropic. On any other provider
+  // (OpenRouter/DeepSeek/OpenAI) emit a plain text block — the cache
+  // hint would otherwise be rejected or silently dropped.
+  if (AI_PROVIDER === "anthropic") {
+    return { type: "text", text, cache_control: { type: "ephemeral", ttl } };
+  }
+  return { type: "text", text };
 }
 
 /**

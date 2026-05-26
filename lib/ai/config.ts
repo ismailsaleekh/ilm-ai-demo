@@ -13,16 +13,37 @@
 //   - Students who clone the repo can explore without paying.
 //   - CI runs without a real key.
 
-/** True if a non-placeholder Anthropic API key is configured. */
-export const AI_ENABLED: boolean = (() => {
-  const key = process.env.ANTHROPIC_API_KEY;
+/**
+ * Which LLM provider backs the AI features.
+ *
+ *   "openrouter" — OpenRouter gateway (OpenAI-compatible). Used when
+ *                  OPENROUTER_API_KEY is set. All tiers map to one
+ *                  model (see lib/ai/models.ts).
+ *   "anthropic"  — direct Anthropic (the documented canonical demo;
+ *                  per-tier Haiku/Sonnet/Opus picking).
+ *   "none"       — demo mode (no live key); routes return canned
+ *                  responses.
+ *
+ * OpenRouter takes precedence when both keys are present.
+ */
+export type AIProvider = "openrouter" | "anthropic" | "none";
+
+function isLiveKey(key: string | undefined): boolean {
   if (!key) return false;
   if (key.trim() === "") return false;
-  // The S1 integration-config convention: any key starting with
-  // "placeholder" is treated as unset.
+  // S1 integration-config convention: "placeholder…" is treated as unset.
   if (key.toLowerCase().startsWith("placeholder")) return false;
   return true;
+}
+
+export const AI_PROVIDER: AIProvider = (() => {
+  if (isLiveKey(process.env.OPENROUTER_API_KEY)) return "openrouter";
+  if (isLiveKey(process.env.ANTHROPIC_API_KEY)) return "anthropic";
+  return "none";
 })();
+
+/** True if a live provider (OpenRouter or Anthropic) is configured. */
+export const AI_ENABLED: boolean = AI_PROVIDER !== "none";
 
 /** True if LangSmith tracing is configured. Optional; off by default. */
 export const LANGSMITH_ENABLED: boolean = (() => {
@@ -68,6 +89,6 @@ export function demoModeResponse(feature: string): DemoModeResponse {
     demoMode: true,
     message: `${feature} is in demo mode (placeholder API key).`,
     setupHint:
-      "Set ANTHROPIC_API_KEY in .env.local to enable live AI responses.",
+      "Set ANTHROPIC_API_KEY (or OPENROUTER_API_KEY) in .env to enable live AI responses.",
   };
 }

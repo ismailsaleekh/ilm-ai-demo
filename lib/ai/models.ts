@@ -20,7 +20,9 @@
 // 2026-05-24.
 
 import { ChatAnthropic } from "@langchain/anthropic";
-import { AI_ENABLED, requireAIEnabled } from "./config";
+import { ChatOpenAI } from "@langchain/openai";
+import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
+import { AI_ENABLED, AI_PROVIDER, requireAIEnabled } from "./config";
 
 /** The three role tiers a node can ask for. */
 export type ModelTier = "routing" | "generation" | "reasoning";
@@ -31,6 +33,15 @@ export const MODEL_IDS: Record<ModelTier, string> = {
   generation: "claude-sonnet-4-6",
   reasoning: "claude-opus-4-7",
 };
+
+// When backed by OpenRouter, every tier maps to ONE model (a session
+// accommodation — the user runs the demo on DeepSeek V4 Pro for all
+// tasks rather than the canonical per-tier Haiku/Sonnet/Opus). The
+// tier NAMES still flow through the graphs unchanged; only the
+// underlying model differs. Pricing (OpenRouter, verified 2026-05-25):
+// $0.435 in / $0.87 out per MTok.
+const OPENROUTER_MODEL = "deepseek/deepseek-v4-pro";
+const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
 /** Per-tier pricing for cost-tracking ($/MTok in, $/MTok out). */
 export const MODEL_PRICING: Record<
@@ -57,8 +68,33 @@ export function createModel(
     maxTokens?: number;
     streaming?: boolean;
   } = {},
-): ChatAnthropic {
+): BaseChatModel {
   requireAIEnabled();
+
+  // OpenRouter (OpenAI-compatible gateway). All tiers → one model.
+  if (AI_PROVIDER === "openrouter") {
+    return new ChatOpenAI({
+      model: OPENROUTER_MODEL,
+      apiKey: process.env.OPENROUTER_API_KEY,
+      temperature: opts.temperature ?? 0,
+      maxTokens: opts.maxTokens,
+      streaming: opts.streaming ?? false,
+      // DeepSeek V4 Pro occasionally emits tool calls as text; extra
+      // retries smooth over the documented intermittent bug.
+      maxRetries: 3,
+      configuration: {
+        baseURL: OPENROUTER_BASE_URL,
+        defaultHeaders: {
+          // OpenRouter attribution headers (optional, for their
+          // dashboard rankings). Harmless if omitted.
+          "HTTP-Referer": process.env.APP_URL ?? "http://localhost:3000",
+          "X-Title": "Ilm AI — Session Demo",
+        },
+      },
+    });
+  }
+
+  // Canonical: direct Anthropic, per-tier Haiku/Sonnet/Opus.
   return new ChatAnthropic({
     model: MODEL_IDS[tier],
     temperature: opts.temperature ?? 0,
@@ -71,12 +107,12 @@ export function createModel(
 }
 
 /**
- * Lookup helper for the model id of a given tier. Useful for logging
- * / tracing metadata where you want the exact pinned model name
- * without instantiating the model.
+ * Lookup helper for the model id of a given tier. Returns the actual
+ * model in use for the configured provider — useful for logging /
+ * tracing metadata.
  */
 export function modelIdFor(tier: ModelTier): string {
-  return MODEL_IDS[tier];
+  return AI_PROVIDER === "openrouter" ? OPENROUTER_MODEL : MODEL_IDS[tier];
 }
 
 /** Re-export the AI-enabled flag for convenience. */
