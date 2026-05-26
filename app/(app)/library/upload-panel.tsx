@@ -29,6 +29,14 @@ export function UploadPanel({ collectionId }: { collectionId?: string }) {
     undefined as ActionState,
   );
 
+  // The dark button opens the OS file dialog when nothing is selected yet;
+  // selecting a file then auto-uploads (onChange → handleFileUpload). This
+  // matches what people expect from an "Upload file" button.
+  function onUploadButtonClick() {
+    if (busy) return;
+    fileRef.current?.click();
+  }
+
   async function handleFileUpload() {
     const file = fileRef.current?.files?.[0];
     if (!file) return;
@@ -105,15 +113,16 @@ export function UploadPanel({ collectionId }: { collectionId?: string }) {
           type="file"
           aria-label="Choose file"
           accept={ACCEPT}
-          className="text-sm"
+          className="sr-only"
+          onChange={handleFileUpload}
         />
         <button
           type="button"
-          onClick={handleFileUpload}
+          onClick={onUploadButtonClick}
           disabled={busy}
           className="self-start rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-60"
         >
-          {busy ? "Uploading…" : "Upload file"}
+          {busy ? "Uploading…" : "Choose & upload file"}
         </button>
         {fileErr ? (
           <p role="alert" className="text-sm text-red-600">

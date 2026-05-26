@@ -52,12 +52,13 @@ test("a spoofed-extension upload is rejected by magic-byte validation", async ({
   await page.waitForTimeout(3000);
 
   // Upload a PE executable that claims, by name and type, to be a PDF.
+  // Selecting a file now auto-uploads (the input's onChange), so no
+  // separate "upload" button click is needed.
   await page.getByLabel("Choose file").setInputFiles({
     name: "totally-a-report.pdf",
     mimeType: "application/pdf",
     buffer: spoofedExecutableBytes(),
   });
-  await page.getByRole("button", { name: "Upload file" }).click();
 
   // The server fetches the object, magic-byte validates it, finds an
   // executable, rejects the material, and deletes the stray object.
