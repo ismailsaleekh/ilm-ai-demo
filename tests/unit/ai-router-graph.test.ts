@@ -11,15 +11,14 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const structuredInvokeMock = vi.fn();
 
-vi.mock("@/lib/ai/checkpointer", () => ({
-  getCheckpointer: () => ({
-    setup: async () => {},
-    get: async () => undefined,
-    list: async function* () {},
-    put: async () => undefined,
-    putWrites: async () => undefined,
-  }),
-}));
+vi.mock("@/lib/ai/checkpointer", async () => {
+  // Real in-memory checkpointer — fully implements BaseCheckpointSaver
+  // (getTuple/list/put/putWrites), which the Pregel loop calls on invoke.
+  const { MemorySaver } = await vi.importActual<
+    typeof import("@langchain/langgraph")
+  >("@langchain/langgraph");
+  return { getCheckpointer: () => new MemorySaver() };
+});
 
 vi.mock("@/lib/ai/models", () => ({
   createModel: () => ({

@@ -14,7 +14,7 @@ const setupCalls: number[] = [];
 vi.mock("@langchain/langgraph-checkpoint-postgres", () => {
   return {
     PostgresSaver: class {
-      static fromConnString(_url: string) {
+      static fromConnString() {
         return new this();
       }
       async setup() {
@@ -35,11 +35,12 @@ afterEach(() => {
 });
 
 async function importFresh() {
-  // Re-import to clear the module-scoped singleton between tests.
-  const mod = await import(
-    "@/lib/ai/checkpointer?t=" + Date.now() + "-" + Math.random()
-  );
-  return mod as typeof import("@/lib/ai/checkpointer");
+  // Reset the module registry so the module-scoped singleton
+  // (_checkpointer / _setupComplete) is re-initialised per test.
+  // (A query-string cache-bust isn't reliably re-evaluated by the
+  // transformer; vi.resetModules is the supported mechanism.)
+  vi.resetModules();
+  return import("@/lib/ai/checkpointer");
 }
 
 describe("getCheckpointer", () => {

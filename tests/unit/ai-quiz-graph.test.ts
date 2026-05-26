@@ -20,15 +20,12 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-vi.mock("@/lib/ai/checkpointer", () => ({
-  getCheckpointer: () => ({
-    setup: async () => {},
-    get: async () => undefined,
-    list: async function* () {},
-    put: async () => undefined,
-    putWrites: async () => undefined,
-  }),
-}));
+vi.mock("@/lib/ai/checkpointer", async () => {
+  const { MemorySaver } = await vi.importActual<
+    typeof import("@langchain/langgraph")
+  >("@langchain/langgraph");
+  return { getCheckpointer: () => new MemorySaver() };
+});
 
 vi.mock("@/lib/ai/models", () => ({
   createModel: () => ({

@@ -22,17 +22,14 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-vi.mock("@/lib/ai/checkpointer", () => ({
-  getCheckpointer: () => ({
-    setup: async () => {},
-    // Minimal stub — the StateGraph compile-time uses get/list but
-    // the test only invokes the graph; supply just enough surface.
-    get: async () => undefined,
-    list: async function* () {},
-    put: async () => undefined,
-    putWrites: async () => undefined,
-  }),
-}));
+vi.mock("@/lib/ai/checkpointer", async () => {
+  // Real in-memory checkpointer — fully implements BaseCheckpointSaver
+  // (getTuple/list/put/putWrites), which the Pregel loop calls on invoke.
+  const { MemorySaver } = await vi.importActual<
+    typeof import("@langchain/langgraph")
+  >("@langchain/langgraph");
+  return { getCheckpointer: () => new MemorySaver() };
+});
 
 vi.mock("@/lib/ai/models", () => ({
   createModel: () => ({
@@ -70,7 +67,10 @@ describe("companionGraph", () => {
 
     expect(result.answer).toBeDefined();
     expect(result.answer?.citation).toBeNull();
-    expect(result.answer?.text).toMatch(/pick (a|one) material/i);
+    // Gate response: politely asks the learner to pick a material.
+    expect(result.answer?.text).toMatch(
+      /don't have that material|pick one from your library/i,
+    );
     // The LLM MUST NOT have been called.
     expect(structuredInvokeMock).not.toHaveBeenCalled();
   });

@@ -64,15 +64,12 @@ const synthesizerOutput = {
 
 let invokeCallCount = 0;
 
-vi.mock("@/lib/ai/checkpointer", () => ({
-  getCheckpointer: () => ({
-    setup: async () => {},
-    get: async () => undefined,
-    list: async function* () {},
-    put: async () => undefined,
-    putWrites: async () => undefined,
-  }),
-}));
+vi.mock("@/lib/ai/checkpointer", async () => {
+  const { MemorySaver } = await vi.importActual<
+    typeof import("@langchain/langgraph")
+  >("@langchain/langgraph");
+  return { getCheckpointer: () => new MemorySaver() };
+});
 
 vi.mock("@/lib/dal/materials", () => ({
   listMaterials: async () => [
@@ -93,10 +90,7 @@ vi.mock("@/lib/dal/collections", () => ({
 vi.mock("@/lib/ai/models", () => ({
   createModel: () => ({
     withStructuredOutput: () => ({
-      invoke: async (
-        _messages: unknown,
-        _opts?: unknown,
-      ): Promise<unknown> => {
+      invoke: async (): Promise<unknown> => {
         invokeCallCount++;
         // First call = orchestrator
         if (invokeCallCount === 1) return orchestratorOutput;
