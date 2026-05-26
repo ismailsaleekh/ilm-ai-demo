@@ -17,7 +17,6 @@ import {
 } from "@/lib/db/schema";
 import { AI_ENABLED } from "@/lib/ai/config";
 import { gapDetectionGraph } from "@/lib/ai/graphs/gap-detection.graph";
-import { recordConceptStruggles } from "@/lib/dal/gap";
 import { Command } from "@langchain/langgraph";
 import { ensureBotInitialized, bot } from "@/lib/telegram/bot";
 

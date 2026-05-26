@@ -33,7 +33,6 @@ import { QUIZ_GENERATOR_PROMPT } from "@/lib/ai/prompts/quiz-generator.prompt";
 import { QUIZ_EXPLAINER_PROMPT } from "@/lib/ai/prompts/quiz-explainer.prompt";
 import {
   QuizQuestion,
-  GradeResult,
   Explanation,
   type QuizQuestion as QuizQuestionType,
   type GradeResult as GradeResultType,

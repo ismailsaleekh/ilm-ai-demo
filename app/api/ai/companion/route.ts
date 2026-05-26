@@ -86,14 +86,9 @@ export async function POST(req: NextRequest) {
     throw e;
   }
 
-  // 4. Stream the graph.
-  const config = {
-    configurable: {
-      thread_id: `user-${userId}-companion-${body.conversationId}`,
-    },
-    streamMode: ["messages", "updates"] as const,
-  };
-
+  // 4. Stream the graph. Options are passed inline (an extracted
+  // `const config` widens the type and breaks LangGraph's multi-mode
+  // stream overload resolution).
   const stream = new ReadableStream({
     async start(controller) {
       try {
@@ -105,7 +100,12 @@ export async function POST(req: NextRequest) {
             answer: null,
             messages: [new HumanMessage(body.question)],
           },
-          config,
+          {
+            configurable: {
+              thread_id: `user-${userId}-companion-${body.conversationId}`,
+            },
+            streamMode: ["messages", "updates"] as const,
+          },
         )) {
           controller.enqueue(
             encoder.encode(

@@ -9,7 +9,7 @@
 // your account first" reply.
 
 import type { CommandContext, Context } from "grammy";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { telegramLinks } from "@/lib/db/schema";
 import { AI_ENABLED } from "@/lib/ai/config";

@@ -6,7 +6,7 @@
 // answer text as it arrives plus a live indicator of which graph
 // node is executing (the `updates` stream mode).
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 type MaterialOption = {
   id: string;

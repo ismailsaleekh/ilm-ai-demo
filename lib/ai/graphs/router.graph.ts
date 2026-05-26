@@ -54,7 +54,7 @@ const classify = async (state: typeof State.State) => {
 
 // Destination nodes — c3 shims that emit a `destination` field and
 // end. c5 replaces these with real subgraph invocations.
-const dest = (name: string) => async (_state: typeof State.State) => ({
+const dest = (name: string) => async () => ({
   destination: name,
 });
 

@@ -15,7 +15,7 @@ export default async function GapsPage() {
         <h1 className="text-2xl font-semibold">Knowledge gaps</h1>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
           The orchestrator reads your quiz history, picks the concepts
-          you're struggling with, and produces a personalised report —
+          you’re struggling with, and produces a personalised report —
           which you approve before anything is persisted.
         </p>
         <p className="mt-2 text-xs text-zinc-500">
