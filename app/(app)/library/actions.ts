@@ -35,6 +35,7 @@ import {
   putTextObject,
 } from "@/lib/storage/objects";
 import { validateUploadBytes } from "@/lib/storage/validate";
+import { extractText, normalizeExtracted } from "@/lib/storage/extract-text";
 import { collectionNameSchema, pastedTextSchema } from "@/lib/storage/schemas";
 
 export type ActionState =
@@ -118,6 +119,12 @@ export async function finalizeUpload(input: {
 
   const size = await getObjectSize(input.key);
 
+  // Extract plain text now (deterministic parse — no LLM, no tokens) so the
+  // AI layer can ground in this material's content. Best-effort: a failure
+  // or a no-text file leaves extractedText null and the upload still
+  // succeeds. We already hold the validated bytes + content type.
+  const extractedText = await extractText(bytes, verdict.contentType);
+
   const material = await createMaterial(sessionUser.id, {
     id: input.materialId,
     filename: input.filename,
@@ -126,6 +133,7 @@ export async function finalizeUpload(input: {
     sizeBytes: size,
     kind: "file",
     collectionId: input.collectionId ?? null,
+    extractedText,
   });
   if (!material) {
     await deleteObject(input.key);
@@ -183,6 +191,9 @@ export async function savePastedText(
     sizeBytes: size,
     kind: "pasted",
     collectionId: collectionId ?? null,
+    // Pasted text IS the extracted text — no parsing needed, just the
+    // same normalize + cap the file path applies.
+    extractedText: normalizeExtracted(content) || null,
   });
   if (!material) {
     await deleteObject(key);

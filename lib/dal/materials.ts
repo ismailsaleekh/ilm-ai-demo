@@ -37,6 +37,13 @@ export type NewMaterialInput = {
   kind: "file" | "pasted";
   /** Optional target collection — must itself be owned by the same user. */
   collectionId?: string | null;
+  /**
+   * Plain-text extraction of the material's content (lib/storage/extract-text).
+   * Populated at upload time so the AI layer can ground in the content
+   * without a retrieval pipeline. Null when the type has no extractable
+   * text or extraction failed — a valid, gracefully-handled state.
+   */
+  extractedText?: string | null;
 };
 
 function toView(row: Material): MaterialView {
@@ -130,6 +137,7 @@ export async function createMaterial(
       contentType: input.contentType,
       sizeBytes: input.sizeBytes,
       kind: input.kind,
+      extractedText: input.extractedText ?? null,
     })
     .returning();
   return row ? toView(row) : null;

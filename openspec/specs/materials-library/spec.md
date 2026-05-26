@@ -128,3 +128,29 @@ not leaked.
   does not own the requested row
 - THEN the function returns null and the route responds 404, never 403
 
+
+### Requirement: Text extraction on upload
+When a material is created (uploaded file or pasted text), the system MUST
+attempt to extract its plain text into `materials.extracted_text`, using the
+VALIDATED content type (never the client-claimed header). Extraction is
+deterministic parsing only (UTF-8 decode, `unpdf` for PDF, `mammoth` for
+.docx) — no LLM, no chunking/embedding, no network. It MUST be best-effort:
+an unsupported type, a no-text document, or a parse failure yields a NULL
+`extracted_text` and the upload still SUCCEEDS. Stored text is normalized
+and capped at `MAX_EXTRACTED_CHARS` to bound both the row and downstream
+prompt token cost.
+
+(Added by change `2026-05-25-add-material-text-extraction`. This is the
+deferred population step promised when `add-ai-scaffold` introduced the
+`extracted_text` column.)
+
+#### Scenario: A text-bearing file is uploaded
+- WHEN `finalizeUpload` runs after magic-byte validation on a `.txt`,
+  text-layer `.pdf`, or `.docx`
+- THEN `extractText(bytes, verdict.contentType)` runs on the validated bytes
+  and the normalized, capped result is stored in `materials.extracted_text`
+
+#### Scenario: A file has no extractable text or fails to parse
+- GIVEN a scanned/image-only PDF, an encrypted PDF, or a corrupt file
+- THEN extraction returns null, `extracted_text` is NULL, and the upload
+  still succeeds with no error surfaced
